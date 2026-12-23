@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api/client';
 import { ROLE_LABELS, type UserRole } from '../types';
-import { Inbox, Check, X, ShieldCheck, Clock, Users2, Building2, Mail, Bug, Settings, Send, Loader2 } from 'lucide-react';
+import { Inbox, Check, X, ShieldCheck, Clock, Users2, Building2, Mail, Bug, Settings, Send, Loader2, ChevronDown } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { formatDateTime } from '../utils/formatDate';
 
@@ -52,6 +52,8 @@ function MailSettingsSection() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  // Раскрытие блока настроек почты (по умолчанию свёрнут — не занимает место на странице)
+  const [open, setOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -126,12 +128,36 @@ function MailSettingsSection() {
     </div>
   );
 
+  // Краткий статус SMTP для свёрнутого заголовка блока
+  const smtpSummary = loading
+    ? 'загрузка…'
+    : cfg?.smtpHost
+      ? `${cfg.smtpHost}:${cfg.smtpPort || '—'} · ${cfg.smtpSecure ? 'SSL/TLS' : 'STARTTLS'}`
+      : 'SMTP не настроен — письма не отправляются';
+
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 mb-6 p-6">
-      <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2 mb-1">
-        <Settings className="w-5 h-5 text-indigo-500" />
-        Настройки почты (SMTP)
-      </h2>
+    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 mb-6">
+      {/* Раскрывающийся блок: настройки почты скрыты по умолчанию, чтобы не занимать место */}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="w-full flex items-center justify-between gap-4 p-6 text-left cursor-pointer select-none"
+      >
+        <span className="min-w-0">
+          <span className="text-lg font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2">
+            <Settings className="w-5 h-5 text-indigo-500 shrink-0" />
+            Настройки почты (SMTP)
+          </span>
+          <span className={`block text-sm mt-1 truncate ${cfg && !cfg.smtpHost ? 'text-amber-600 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400'}`}>
+            {smtpSummary}
+          </span>
+        </span>
+        <ChevronDown className={`w-5 h-5 text-gray-400 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && (
+        <div className="px-6 pb-6 border-t border-gray-100 dark:border-gray-700 pt-4">
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
         Параметры рассылки писем (подтверждение e-mail, коды 2FA, тестовые письма). Изменения
         применяются сразу после сохранения — перезапуск проекта не требуется. Пустые поля
@@ -215,6 +241,8 @@ function MailSettingsSection() {
           </div>
         </>
       )}
+        </div>
+      )}
     </div>
   );
 }
@@ -237,8 +265,15 @@ const ASSIGNABLE_ROLES: UserRole[] = ['admin', 'viewer', 'materially_responsible
 
 const statusLabels: Record<StatusFilter, string> = {
   pending: 'Новые',
-  approved: 'Одобренные',
-  rejected: 'Отклонённые',
+  approved: 'Одобрены (кем?)',
+  rejected: 'Отклонены (кем?)',
+};
+
+// Подзаголовки вкладок — поясняют, что в этих списках виден обработавший заявку
+const statusHints: Record<StatusFilter, string> = {
+  pending: 'Заявки ожидают решения администратора',
+  approved: 'Кто и когда одобрил заявку, назначенная роль',
+  rejected: 'Кто и когда отклонил заявку',
 };
 
 export function AdminPanelPage() {
@@ -326,9 +361,8 @@ export function AdminPanelPage() {
         </div>
       )}
 
-      <MailSettingsSection />
-
-      {/* ── Отладка: имитация другой роли ──────────────────────────────── */}
+      {/* ── Имитация роли — выше остальных блоков; доступна только администратору
+              (вся страница закрыта AdminOnly / requireRole(['admin']) на бэкенде) ── */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 mb-6 p-6">
         <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2 mb-1">
           <Bug className="w-5 h-5 text-orange-500" />
@@ -364,6 +398,8 @@ export function AdminPanelPage() {
         )}
       </div>
 
+      <MailSettingsSection />
+
       {/* Фильтры по статусу */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 mb-6">
         <div className="flex border-b border-gray-100 dark:border-gray-700">
@@ -380,6 +416,8 @@ export function AdminPanelPage() {
         </div>
 
         <div className="p-6">
+          {/* Подсказка текущей вкладки: в списках «Одобрены/Отклонены» указан обработавший */}
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{statusHints[filter]}</p>
           {loading ? (
             <p className="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">Загрузка заявок…</p>
           ) : error ? (
@@ -411,7 +449,14 @@ export function AdminPanelPage() {
                     <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
                       Заявка от {formatDateTime(req.createdAt)}
                       {req.status === 'approved' && req.assignedRole ? ` · роль: ${ROLE_LABELS[req.assignedRole as UserRole] ?? req.assignedRole}` : ''}
-                      {req.approver ? ` · обработал: ${req.approver.fullName}` : ''}
+                      {/* «кем?» — явно указываем обработавшего заявку в каждой решённой категории */}
+                      {req.approver && (
+                        <span className={req.status === 'approved' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}>
+                          {' · '}
+                          {req.status === 'approved' ? 'одобрил(а)' : 'отклонил(а)'}:{' '}
+                          <ShieldCheck className="inline w-3 h-3 -mt-0.5" /> {req.approver.fullName}
+                        </span>
+                      )}
                     </p>
                   </div>
 
