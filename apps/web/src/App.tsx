@@ -25,6 +25,7 @@ import { OrganizationPage } from './pages/OrganizationPage';
 import { CreateOrganizationPage } from './pages/CreateOrganizationPage';
 import { SwitchOrganizationPage } from './pages/SwitchOrganizationPage';
 import { AboutPage } from './pages/AboutPage';
+import { AdminStatsPage } from './pages/AdminStatsPage';
 
 // После авторизации: если у пользователя нет организации — сначала предлагаем создать.
 // ВАЖНО: редирект выполняется только когда пользователь реально загружен (bootstrap
@@ -119,6 +120,7 @@ function App() {
           <Route path="/organization/create" element={<RoleGuard roles={['admin', 'hr_specialist']}><CreateOrganizationPage /></RoleGuard>} />
           <Route path="/organization/switch" element={<RoleGuard roles={['admin', 'hr_specialist']}><SwitchOrganizationPage /></RoleGuard>} />
           <Route path="/users" element={<ProtectedRoute requiredRole="admin"><UsersPage /></ProtectedRoute>} />
+          <Route path="/admin/stats" element={<AdminOnly><AdminStatsPage /></AdminOnly>} />
           <Route path="/users/:id" element={<ProtectedRoute><UserProfilePage /></ProtectedRoute>} />
           <Route path="/about" element={<ProtectedRoute requiredRole="admin"><AboutPage /></ProtectedRoute>} />
         </Route>

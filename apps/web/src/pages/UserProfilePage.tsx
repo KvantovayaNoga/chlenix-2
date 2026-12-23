@@ -7,11 +7,9 @@ import { AvatarCropper } from '../components/AvatarCropper';
 import { HeadStar } from '../components/HeadStar';
 import { formatDate } from '../utils/formatDate';
 
-const roleLabels = {
-  admin: 'Администратор',
-  materially_responsible: 'Материально ответственное лицо',
-  viewer: 'Пользователь',
-};
+import { ROLE_LABELS, ROLE_DESCRIPTIONS } from '../types';
+
+const roleLabels = ROLE_LABELS;
 
 export function UserProfilePage() {
   const { id } = useParams();
@@ -319,6 +317,18 @@ export function UserProfilePage() {
                     Роль
                   </div>
                   <p className="text-gray-800 dark:text-gray-200">{roleLabels[user.role]}</p>
+                  {/* Права роли — сворачиваемый список: не занимает место, пока не интересно */}
+                  <details className="mt-2 group">
+                    <summary className="cursor-pointer select-none text-xs text-indigo-500 hover:text-indigo-400 list-none flex items-center gap-1">
+                      <span>Что доступно</span>
+                      <span className="transition-transform group-open:rotate-90">›</span>
+                    </summary>
+                    <ul className="mt-2 space-y-1 text-xs text-gray-500 dark:text-gray-400 list-disc pl-4">
+                      {(ROLE_DESCRIPTIONS[user.role] ?? []).map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  </details>
                 </div>
                 <div className="bg-gray-100 dark:bg-gray-700 rounded-lg p-4">
                   <div className="flex items-center gap-2 text-gray-400 text-sm mb-1">

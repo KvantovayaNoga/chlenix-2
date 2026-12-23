@@ -93,6 +93,10 @@ const equipmentSchema = z.object({
   /** Кластер-сервер, внутрь которого помещается этот сервер/СХД (косяк 11) */
   parentClusterId: strOrEmpty(z.string()),
   notes: strOrEmpty(z.string()),
+  // Организация — только для администраторов (используется на странице
+  // «Статистика», где сводка собирается по всем организациям сразу).
+  // Обычный поток UI организацию не передаёт; для не-админов поле вырезается.
+  organizationId: z.string().uuid().optional().nullable(),
 });
 
 const equipmentInclude = { assignedToEmployee: true, materiallyResponsibleEmployee: true, branch: true, dataCenter: true } as const;

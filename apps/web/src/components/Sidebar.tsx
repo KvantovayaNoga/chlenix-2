@@ -20,6 +20,7 @@ import {
   ArrowLeftRight,
   Layers,
   ShieldCheck,
+  BarChart3,
 } from 'lucide-react';
 import { hasVirtualizationFeature } from '../utils/virtualization';
 import { ROLE_LABELS } from '../types';
@@ -122,6 +123,8 @@ export function Sidebar() {
   // служит кнопка «Админка» внизу сайдбара (ведёт в /admin).
   if (canManageUsers() && !isImpersonating) {
     if (hasOrganization) navItems.push({ to: '/users', label: 'Пользователи', icon: UserCog, activeIconBg: 'bg-amber-500' });
+    // Статистика по организациям — админский раздел (перенесён со «Обзора» ради UI/UX)
+    navItems.push({ to: '/admin/stats', label: 'Статистика', icon: BarChart3, activeIconBg: 'bg-emerald-600' });
     // Раздел «Администрирование» (заявки на вступление) — только администратор системы
     navItems.push({ to: '/admin', label: 'Администрирование', icon: ShieldCheck, activeIconBg: 'bg-indigo-600' });
     navItems.push({ to: '/about', label: 'О системе', icon: Info, activeIconBg: 'bg-slate-600' });
